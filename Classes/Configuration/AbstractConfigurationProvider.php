@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Cundd\Rest\Configuration;
 
+use Cundd\Rest\DataProvider\DataProviderInterface;
 use Cundd\Rest\DataProvider\Utility;
 use Cundd\Rest\Exception\InvalidConfigurationException;
 use Cundd\Rest\Exception\InvalidResourceTypeException;
+use Cundd\Rest\Handler\CrudHandler;
 use Cundd\Rest\Request\ResourceType;
 use Cundd\Rest\SingletonInterface;
 
@@ -129,7 +131,25 @@ abstract class AbstractConfigurationProvider implements SingletonInterface, Conf
     {
         if (empty($this->configurationCollection)) {
             $configurationCollection = [];
+
             foreach ($this->getRawConfiguredResourceTypes() as $path => $configuration) {
+                if ('all' === $path) {
+                    $default = [
+                        'dataProviderClass' => '\\' . DataProviderInterface::class,
+                        'handlerClass'      => '\\' . CrudHandler::class,
+                        'cacheLifetime'     => -1,
+                        'write'             => 'deny',
+                        'read'              => 'deny',
+                        'path'              => 'all',
+                    ];
+
+                    if (!empty(array_diff_assoc($configuration, $default))) {
+                        trigger_error(
+                            'Overwriting configuration for path "all" is deprecated since version 7.0.1, will error in version 8.0.0',
+                            E_USER_DEPRECATED
+                        );
+                    }
+                }
                 if (null === $configuration) {
                     throw new InvalidConfigurationException(
                         sprintf(
